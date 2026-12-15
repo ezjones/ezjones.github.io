@@ -2,7 +2,22 @@
 title = "Human Slop vs. AI Slop: Auditing GNU Emacs Against Its LLM-Generated Rust Clone"
 date = 2026-12-15
 draft = false
+charts = true
+description = "A code-quality audit of GNU Emacs C core against Romacs, its LLM-generated Rust rewrite: 41/100 vs 84/100."
+tags = ["emacs", "rust", "code-quality", "llm"]
+categories = ["Audits"]
 +++
+
+A lot of people are against AI-generated code. The usual argument goes like this: it looks fine, but underneath it's slop. The people making it mostly haven't read the code.
+
+So here's a test that's hard to wriggle out of. [**GNU Emacs**](https://github.com/emacs-mirror/emacs) is a text editor and extensible programming environment, written mostly in C and Lisp. It is about as human as software gets: forty years old, written by hand, with a repository that bans LLM contributions outright. [**Romacs**](https://github.com/romacs-org/romacs) is an LLM-generated port of Emacs to Rust. Read both, and compare them on the code alone. If "LLM code is slop" were true, this is where it would show.
+
+| Project | Commit | Core audited | LLM policy |
+| --- | --- | --- | --- |
+| [**GNU Emacs**](https://github.com/emacs-mirror/emacs) | [`d93b7f6`](https://github.com/emacs-mirror/emacs/commit/d93b7f6) | `src/` (~595k lines C/ObjC) + `lisp/` | Prohibits LLM-generated contributions (`AGENTS.md`). GitHub link is the official mirror; canonical home is [Savannah](https://savannah.gnu.org/projects/emacs/) |
+| [**Romacs**](https://github.com/romacs-org/romacs) | [`d82d94c`](https://github.com/romacs-org/romacs/commit/d82d94c) | `crates/romacs-*` (~432.6k lines Rust, plus ~184.7k lines of tests; vendored code excluded) | Built heavily with LLMs, under automated checks (`tools/lib/smells.py`) |
+
+Here is what I compared, and the verdict.
 
 {{< tldr >}}
 - **Romacs wins all 7 categories** (59 / 70 vs. 29 / 70). The widest gaps are cleanliness (+5.5) and architecture (+5.0); the narrowest is readability (+2.5), where Romacs's expert-level Rust volume costs it points.
@@ -12,31 +27,113 @@ draft = false
 - **Takeaway:** quality tracks architectural discipline and mechanical enforcement, not whether a human or an LLM typed the tokens.
 {{< /tldr >}}
 
-> **Scope:** This comparison grades **pure code quality** — architecture, cleanliness, memory safety, bug discipline, concurrency design, verification, and readability — strictly on the code present in both repositories today. Platform reach, TTY support, and 40 years of ecosystem compatibility are intentionally excluded from the score (and briefly noted at the end for context).
+{{< alert info "Scope" >}}
+This comparison grades <strong>pure code quality</strong> — architecture, cleanliness, memory safety, bug discipline, concurrency design, verification, and readability — strictly on the code present in both repositories today. Platform reach, TTY support, and 40 years of ecosystem compatibility are intentionally excluded from the score (and briefly noted at the end for context).
+{{< /alert >}}
 
-## Repositories Audited
+## Romacs wins, and not narrowly
 
-| Project | Commit | Primary Core Audited | LLM Policy |
-| --- | --- | --- | --- |
-| **GNU Emacs** | `d93b7f6` | `src/` (~595k lines C/ObjC) + `lisp/` | Strictly prohibits LLM-generated contributions (`AGENTS.md`) |
-| **Romacs** | `d82d94c` | `crates/romacs-*` (~432.6k lines prod Rust + ~184.7k lines Rust tests, excluding `crates/vendor/`) | Built heavily with LLMs under strict automated ratchets (`tools/lib/smells.py`) |
+I scored seven things: architecture, cleanliness, memory safety, bug discipline, concurrency, testing, readability. Romacs scored **84 out of 100**. Emacs scored **41**. Romacs won every category.
+
+{{< chart name="scorecard" >}}
+
+The widest gaps are cleanliness (3.0 vs. 8.5) and architecture (3.5 vs. 8.5). The narrowest is readability (4.5 vs. 7.0), which is also Romacs's weakest score. I'll explain why below.
+
+## The cheapest honest measure: how long are the functions?
+
+A function is something you have to hold in your head. At 16 lines you can. At 6,746 you can't, and nobody else can either.
+
+{{< chart name="func-length" >}}
+
+The median Emacs function is 16 lines; Romacs's is 7. At the 99th percentile it's 350 lines against 60. Emacs has **291** functions of 200+ lines, and 50 of 500+. Romacs has about 15 and about 3.
+
+{{< stats >}}
+{{< stat "6,746" "lines in Emacs's longest function (`handle_one_xevent`), with 143 gotos" 1 >}}
+{{< stat "39,867" "lines in Emacs's largest file (`src/xdisp.c`)" 1 >}}
+{{< stat "1,134" "lines in Romacs's longest function" 2 >}}
+{{< stat "6,397" "lines in Romacs's largest file" 2 >}}
+{{< /stats >}}
+
+Romacs's longest function isn't even its own invention. It's a port of GNU's regex matching loop. It inherited its worst function from Emacs.
+
+## What forty years of human-only C looks like
+
+None of what follows is a style complaint. These are bugs, and most are still in the tree.
+
+**A copy-paste bug.** In `src/xfns.c:6598-6605`, the code reads a monitor's height into `sheight` and then ignores it:
+
+```c
+sx = XFIXNUM (XCAR (XCDR (val)));
+sy = XFIXNUM (XCAR (XCDR (XCDR (val))));
+swidth = XFIXNUM (XCAR (XCDR (XCDR (XCDR (val)))));
+sheight = XFIXNUM (XCAR (XCDR (XCDR (XCDR (XCDR (val))))));
+
+if (sx <= src_x && src_x < (sx + swidth)
+    && sy <= src_y && src_y < (sy + swidth))
+```
+
+The vertical check uses `swidth`. Every widescreen monitor gets hit-tested vertically using its width.
+
+**A mystery that explains itself.** In `src/haiku.c:72-97`, a comment says `FIXME: Calculating this makes Emacs show up as using 100% CPU!`. Twelve lines later the code calls `sleep (0.05)`. POSIX `sleep()` takes whole seconds as an unsigned integer, so `0.05` becomes `0`, and no delay happens between the two CPU samples. The bug is the mystery the comment describes.
+
+**Running the editor inside a crash.** When Emacs gets a fatal signal like `SIGSEGV`, `terminate_due_to_signal` (`src/emacs.c:441-466`) calls `shut_down_emacs`. That flushes streams, kills processes, and runs `Fdo_auto_save`, which allocates Lisp objects and writes files. All of that is forbidden inside a signal handler, because the process may already be in a corrupt state. The code knows. Its own docstrings (`src/keyboard.c:14978-14997`) say both recovery paths "are potentially unsafe and may lead to deadlocks or data corruption, but it usually works."
+
+**A bug hidden by turning off the fast path.** In `src/dispnew.c:2131-2135`:
+
+> For some reason, the frame glyph matrix gets corrupted if any of the windows contain margins. I haven't been able to hunt down the reason, but for the moment this prevents the problem from manifesting. — cyd
+
+The fix wasn't a fix. It was a condition that avoids the code that breaks.
+
+**And the rest, quickly:**
+
+- `src/w32fns.c:5754-5762` runs `sleep (1000);` (16.6 minutes) during Windows shutdown, commented "1000 seconds is too long to sleep if the shutdown attempt fails ... so let's leave 1000 for now."
+- `src/nsxwidget.m:174-190` parses `Content-Security-Policy` with a comment calling it "Sloppy", using case-sensitive substring searches that the spec says are case-insensitive.
+- Lisp "threads" (`src/thread.c`) all run behind one non-preemptive lock, and a failed `Fmake_thread` leaks memory, next to a `FIXME` about a race.
+- `src/` still contains 207 `sprintf`, 146 `strcpy` and 15 `strcat` calls, including unbounded writes into fixed-size stack buffers.
+- The garbage collector scans the raw C stack, and `src/alloc.c:4973-5000` tells you to "get the help of a local wizard" if it might not work on your system.
+- Two built-in commands have been broken for years: `calc-pass-errors` since at least Emacs 26, and `eshell/define`, which its own comment says "likely hasn't worked since before its introduction into Emacs."
+
+Any large codebase has bugs like these. What's notable is that nothing in Emacs's process would stop one from being written, or notice it for 25 years.
+
+## Why Romacs is cleaner
+
+The interesting thing about Romacs isn't that an LLM wrote it. It's that a script wouldn't let the LLM make a mess.
+
+> A rule that a machine checks beats a rule that people remember.
+
+The core of it is `tools/lib/smells.py`. It compares your working tree to the git merge-base, so there are no baseline files to conflict, and it fails the build on any *new*: function over 50 code lines, file over 800 non-test lines, `.unwrap()` or `.expect()`, `TODO`/`FIXME` without an issue number, or `clippy::pedantic` regression. If you really need an exception, you write a waiver inline, where code review will see it.
+
+That one mechanism explains a lot of the numbers:
+
+- **0** `static mut`, **0** `todo!()`/`unimplemented!()`, and no `FIXME` or `TODO` of its own (Emacs has 368 `FIXME` in `src/` alone).
+- **339** `unsafe` sites, about 0.08% of the code, every one with a `// SAFETY:` comment. In Emacs, 100% of ~595k lines is raw C.
+- **43 crates** with enforced layering. The VM depends on no rendering, layout or font crate, and hands immutable frame snapshots to a separate GPU thread, so a slow Lisp function can't freeze the screen.
+- **8,635** Rust tests, plus **954 lines** of Lean 4 proofs (no `sorry`) for the one hardest invariant: tracking buffer positions through an edit log.
+- A garbage collector with stress modes (`ROMACS_GC_STRESS` forces a compaction every Nth entry, `ROMACS_GC_VERIFY` poisons freed slots) that catch stale references immediately.
+
+## Where Romacs loses points
+
+It's not clean everywhere, and the places it isn't are the ones that matter.
+
+- **A fixed-address memory dumper.** `crates/romacs-vm/src/world/arena.rs` (1,748 lines, 60 `unsafe` blocks) reserves 128 GiB at fixed virtual addresses and dumps raw heap bytes back to the same addresses. That is the same brittle pattern GNU Emacs abandoned for the portable `pdumper`.
+- **Raw memory exposed to Lisp.** `crates/romacs-vm/src/foreign/native.rs` offers `read_bytes`/`write_bytes` and `libffi` calls. A bad pointer from Elisp gets no help from Rust.
+- **About 1,289 ways to panic:** 553 `.unwrap()`, 540 `.expect()`, 196 `unreachable!()`, including hundreds of `Value::integer(0).unwrap()` where an infallible constructor should exist.
+- **A kitchen sink.** 643 Cargo dependencies, 125,852 lines of vendored forks, and a workspace that embeds a Chromium browser, a 3D model viewer, an email daemon and an agent host.
+- **Volume.** 432k lines of expert-level Rust written quickly is hard for a human to audit. If a subtle soundness bug turns up, few people can find it. This is why readability scores only 7.0.
+
+## What I'm not claiming
+
+Emacs still wins everywhere that isn't code quality. It runs on Linux, macOS, Windows, BSD, Android and every SSH terminal. Romacs is Linux plus a Vulkan GUI, with no TTY. Emacs runs 100% of forty years of Elisp packages, while Romacs has 457 missing primitives and 479 documented divergences. It has battle-tested native compilation via `libgccjit`, and it needs far fewer dependencies. Those are good reasons to stay on GNU Emacs.
+
+"Human code is clean craftsmanship and LLM code is inherently sloppy" is not one of them.
+
+That's the short version. Everything below is the long one: every number, file and line I relied on, so you can check my work.
 
 ---
 
-## Executive Verdict
-
-- **Pure Code Quality Score:** **Romacs `84 / 100 (B+)`** vs. **GNU Emacs `41 / 100 (D+)`**
-- Anyone dismissing Romacs as low-effort "LLM slop" without reading the repository is arguing against a caricature. Across architecture, modularity, function complexity, safety discipline, concurrency, and automated verification, Romacs's Rust core is more than **2× cleaner** than GNU Emacs's C core.
-- GNU Emacs's human-only core contains textbook C bugs, silent corruption workarounds, async-signal-unsafe crash handlers, unbounded stack `sprintf`/`vsprintf` calls, 6,700-line functions, and commands that have been completely broken for 8–25+ years.
-- **Core takeaway:** Code quality is driven by **architectural discipline and mechanical enforcement**, not by whether a human or an LLM typed the tokens.
-
----
-
-
+## Into the weeds
 
 ## Side-by-Side Hard Metrics
-
-{{< chart name="func-length" title="Function length: median, p95, p99 (lines)" note="Shorter is better. Source: audit figures in the table below." >}}
 
 {{< chart name="long-funcs" title="Functions ≥ 200 and ≥ 500 lines" note="Romacs counts are approximate (~15 and ~3)." >}}
 
@@ -63,6 +160,18 @@ draft = false
 
 Every finding below is objective — real bugs, memory/signal-safety hazards, broken features, or structural rot, not mere style preference.
 
+| # | Finding | Where | Type |
+| :-: | --- | --- | --- |
+| 1 | Hit-test checks `y` against width | `src/xfns.c:6598` | Live bug |
+| 2 | `sleep (0.05)` truncates to `sleep (0)` | `src/haiku.c:72` | Live bug |
+| 3 | `sleep (1000);` on Windows shutdown | `src/w32fns.c:5754` | Design flaw |
+| 4 | "Sloppy" Content-Security-Policy parser | `src/nsxwidget.m:174` | Security |
+| 5 | Lisp, heap allocation and file I/O inside a `SIGSEGV` handler | `src/emacs.c:441` | Signal safety |
+| 6 | Display corruption papered over by disabling the fast path | `src/dispnew.c:2131` | Unexplained bug |
+| 7 | 6,746-line functions, split-brace macros, 5-way copy-paste | `src/xterm.c`, `src/xdisp.c` | Structural rot |
+| 8 | Single-lock "threads" and a leak/race `FIXME` | `src/thread.c:68` | Concurrency |
+| 9 | Unbounded `sprintf`, conservative stack GC, commands broken for decades | `src/`, `lisp/` | Memory safety |
+
 ### 1. Live Copy-Paste Bug: Checking `y` Against `width`
 In `src/xfns.c:6598-6605`, `sheight` is extracted on line 6601 and immediately ignored in favor of `swidth` on line 6604:
 
@@ -86,6 +195,8 @@ In `src/haiku.c:72-97`:
 ...
 sleep (0.05);
 ```
+
+> *"FIXME: Calculating this makes Emacs show up as using 100% CPU!"* — `src/haiku.c:72`
 
 POSIX `sleep()` takes an `unsigned int` (whole seconds), silently truncating `0.05` to `0` (a no-op). Because no delay occurs between the two CPU samples, Emacs's own loop accounts for ~100% of the CPU delta — producing the exact mystery reported in the `FIXME` 12 lines above.
 
@@ -147,6 +258,8 @@ In `src/dispnew.c:2131-2135`:
 6. **Formal verification & test density:** 8,635 Rust `#[test]`s + 954 lines of `sorry`-free Lean 4 proofs (`crates/romacs-store/lean/RomacsStore/FollowProofs.lean`) proving exactness and soundness of `romacs-store`'s position-tracking op-log.
 
 ### Where Romacs's Code Quality Genuinely Loses Points
+
+{{< chart name="panics" >}}
 1. **Brittle `unexec`-style fixed-VA memory dumper:** `crates/romacs-vm/src/world/arena.rs:1-56` (1,748 lines, **60 `unsafe` blocks**) reserves 128 GiB at fixed virtual addresses and dumps/mmaps raw heap bytes back at the same addresses — the exact brittle design pattern GNU Emacs abandoned in favor of portable `pdumper`.
 2. **Unsandboxed raw memory access exposed to Elisp:** `crates/romacs-vm/src/foreign/native.rs:136-151` exposes raw `read_bytes`/`write_bytes` and `libffi` calls with `with_exposed_provenance`, trading away Rust's safety guarantees whenever Lisp passes a bad pointer or signature.
 3. **Noisy `.unwrap()` ergonomics & panic surface:** 553 `.unwrap()` + 540 `.expect()` + 196 `unreachable!()` (~1,289 potential panic sites in prod Rust), including hundreds of repetitive `Value::integer(0).unwrap()` calls (`crates/romacs-vm/src/prims/frame.rs:157-183`, `crates/romacs-vm/src/prims/face.rs:70-211`) where an infallible fixnum constructor should exist.
@@ -156,8 +269,6 @@ In `src/dispnew.c:2131-2135`:
 ---
 
 ## Pure Code-Quality Scorecard
-
-{{< chart name="scorecard" title="Score per category (out of 10)" note="Higher is better. Totals: GNU Emacs 29 / 70, Romacs 59 / 70." >}}
 
 | Category | GNU Emacs | Romacs | Key Differentiator |
 | --- | :---: | :---: | --- |
@@ -173,20 +284,57 @@ In `src/dispnew.c:2131-2135`:
 
 ---
 
-## Playbook: What Romacs Did Right (Pointers Worth Copying)
+## Playbook: what Romacs did right
 
-If you want to understand *why* an LLM-built codebase stayed clean instead of turning into slop — or borrow these techniques for your own Rust projects — here are the concrete patterns and exact files in `romacs` (`d82d94c`) worth studying:
+If you want to borrow these techniques for your own Rust project, here are the concrete patterns and the exact files in `romacs` (`d82d94c`) worth studying.
 
-| Pattern | Exact Pointers in `romacs` | Why It Works |
-| --- | --- | --- |
-| **1. Git Merge-Base Hygiene Ratchets** | `tools/lib/smells.py`, `tools/lib/rust_functions.py`, `tools/lib/long_files.py` | Compares the working tree directly against `git merge-base` without checked-in baseline JSON files (no merge conflicts). Blocks any new function >50 code lines, file >800 non-test lines, new `.unwrap()`/`.expect()`, bare `TODO`/`FIXME` without `(#N)`, or `clippy::pedantic` regression — while allowing explicit inline waivers (`SMELL(long-function):`, `#[expect(..., reason = "...")]`) that show up in code review. |
-| **2. Audited `unsafe` + Capability Isolation** | `Cargo.toml` (`unsafe_op_in_unsafe_fn = "deny"`), `tools/lib/unsafe_census.py`, `crates/romacs-vm/src/threaded_audited.rs` | Every `unsafe` site requires both `// SAFETY:` and `UNSAFE(reason)` explaining why no safe crate covers it. For the hottest VM code, `threaded_audited.rs` uses GhostCell-style invariant lifetime branding (`PhantomData<fn(&'f ()) -> &'f ()>`) and 7 numbered invariants (`I1`–`I7`) so the hot opcode handlers (`threaded_hot.rs`) contain zero `unsafe`. |
-| **3. Hard Crate-Graph & Process Boundaries** | `ARCHITECTURE.md` (`Invariants`), `CONTRACT.md` | 43 focused crates let Cargo itself enforce architectural separation: `romacs-vm` has zero dependency on rendering, layout, or fonts and communicates solely through `romacs-display-protocol` + immutable frame snapshots. Heavy/crash-prone runtimes (CEF browser, external services, agent host) stay out of process behind a documented `AF_UNIX` NDJSON/JSON-RPC contract (`CONTRACT.md`). |
-| **4. Testable GC with Stress & Fault Injection** | `crates/romacs-vm/src/gc.rs`, `crates/romacs-brand/` | Replaces conservative stack scanning with a compacting generational collector, `#[must_use]` branded `RootFrame`s, `ROMACS_GC_STRESS=N` (forces compaction every Nth entry to catch stale roots immediately), `ROMACS_GC_VERIFY` (poisons freed slots instead of reusing them), and explicit `Faults` hooks to test panics/allocations mid-collection. |
-| **5. Non-Blocking Concurrency & Decoupled Display** | `crates/romacs-vm/src/park.rs`, `crates/romacs-core/src/claims.rs`, `crates/romacs-vm/src/isolate.rs`, `crates/romacs-display-runtime/` | Parks I/O waits off the native stack under per-buffer write claims, runs CPU-bound Elisp batch work in isolated worker VMs over frozen snapshots, and hands immutable frame snapshots to a dedicated `wgpu` render thread — eliminating editor-wide UI freezes. |
-| **6. Targeted Formal Verification (Lean 4)** | `crates/romacs-store/lean/RomacsStore/Follow.lean`, `FollowProofs.lean`, `FollowCheck.lean` | Rather than trying to formally verify the whole editor, it targets the trickiest stateful invariant (buffer position tracking across trimmed op-logs) with 954 lines of `sorry`-free Lean 4 proofs (`follow_exact`, `follow_sound`) plus executable `#guard` checks. |
-| **7. Honest Parity & Benchmark Discipline** | `ledger/divergences/`, `ledger/defun-gaps/`, `ledger/gnu-tests-pin.json`, `ledger/parity-reference.toml`, `doc/benchmarks.md` | Pins the upstream test suite byte-for-byte with hash verification (`gnu-tests-pin.json`), documents every deliberate divergence and missing symbol in a tracked ledger, and publishes reproducible benchmarks with CPU instruction counts and *losses explicitly included*. |
-| **8. Build-Profile & Dependency Hygiene** | `Cargo.toml` (`[profile.dev-fast]`, `[profile.gate]`, `[profile.release-pgo]`), `.cargo/deny.toml` | Separates fast edit-loop builds (`dev-fast`), CI gate builds (`gate`, `lto = "off"`), and shipped PGO binaries (`release-pgo`), uses `split-debuginfo = "unpacked"` + `debug = "line-tables-only"` to shrink test binaries, and tracks RustSec advisories + licenses explicitly in `.cargo/deny.toml`. |
+### 1. Git Merge-Base Hygiene Ratchets
+
+Compares the working tree directly against `git merge-base` without checked-in baseline JSON files (no merge conflicts). Blocks any new function >50 code lines, file >800 non-test lines, new `.unwrap()`/`.expect()`, bare `TODO`/`FIXME` without `(#N)`, or `clippy::pedantic` regression — while allowing explicit inline waivers (`SMELL(long-function):`, `#[expect(..., reason = "...")]`) that show up in code review.
+
+**Where to look:** `tools/lib/smells.py`, `tools/lib/rust_functions.py`, `tools/lib/long_files.py`
+
+### 2. Audited `unsafe` + Capability Isolation
+
+Every `unsafe` site requires both `// SAFETY:` and `UNSAFE(reason)` explaining why no safe crate covers it. For the hottest VM code, `threaded_audited.rs` uses GhostCell-style invariant lifetime branding (`PhantomData<fn(&'f ()) -> &'f ()>`) and 7 numbered invariants (`I1`–`I7`) so the hot opcode handlers (`threaded_hot.rs`) contain zero `unsafe`.
+
+**Where to look:** `Cargo.toml` (`unsafe_op_in_unsafe_fn = "deny"`), `tools/lib/unsafe_census.py`, `crates/romacs-vm/src/threaded_audited.rs`
+
+### 3. Hard Crate-Graph & Process Boundaries
+
+43 focused crates let Cargo itself enforce architectural separation: `romacs-vm` has zero dependency on rendering, layout, or fonts and communicates solely through `romacs-display-protocol` + immutable frame snapshots. Heavy/crash-prone runtimes (CEF browser, external services, agent host) stay out of process behind a documented `AF_UNIX` NDJSON/JSON-RPC contract (`CONTRACT.md`).
+
+**Where to look:** `ARCHITECTURE.md` (`Invariants`), `CONTRACT.md`
+
+### 4. Testable GC with Stress & Fault Injection
+
+Replaces conservative stack scanning with a compacting generational collector, `#[must_use]` branded `RootFrame`s, `ROMACS_GC_STRESS=N` (forces compaction every Nth entry to catch stale roots immediately), `ROMACS_GC_VERIFY` (poisons freed slots instead of reusing them), and explicit `Faults` hooks to test panics/allocations mid-collection.
+
+**Where to look:** `crates/romacs-vm/src/gc.rs`, `crates/romacs-brand/`
+
+### 5. Non-Blocking Concurrency & Decoupled Display
+
+Parks I/O waits off the native stack under per-buffer write claims, runs CPU-bound Elisp batch work in isolated worker VMs over frozen snapshots, and hands immutable frame snapshots to a dedicated `wgpu` render thread — eliminating editor-wide UI freezes.
+
+**Where to look:** `crates/romacs-vm/src/park.rs`, `crates/romacs-core/src/claims.rs`, `crates/romacs-vm/src/isolate.rs`, `crates/romacs-display-runtime/`
+
+### 6. Targeted Formal Verification (Lean 4)
+
+Rather than trying to formally verify the whole editor, it targets the trickiest stateful invariant (buffer position tracking across trimmed op-logs) with 954 lines of `sorry`-free Lean 4 proofs (`follow_exact`, `follow_sound`) plus executable `#guard` checks.
+
+**Where to look:** `crates/romacs-store/lean/RomacsStore/Follow.lean`, `FollowProofs.lean`, `FollowCheck.lean`
+
+### 7. Honest Parity & Benchmark Discipline
+
+Pins the upstream test suite byte-for-byte with hash verification (`gnu-tests-pin.json`), documents every deliberate divergence and missing symbol in a tracked ledger, and publishes reproducible benchmarks with CPU instruction counts and *losses explicitly included*.
+
+**Where to look:** `ledger/divergences/`, `ledger/defun-gaps/`, `ledger/gnu-tests-pin.json`, `ledger/parity-reference.toml`, `doc/benchmarks.md`
+
+### 8. Build-Profile & Dependency Hygiene
+
+Separates fast edit-loop builds (`dev-fast`), CI gate builds (`gate`, `lto = "off"`), and shipped PGO binaries (`release-pgo`), uses `split-debuginfo = "unpacked"` + `debug = "line-tables-only"` to shrink test binaries, and tracks RustSec advisories + licenses explicitly in `.cargo/deny.toml`.
+
+**Where to look:** `Cargo.toml` (`[profile.dev-fast]`, `[profile.gate]`, `[profile.release-pgo]`), `.cargo/deny.toml`
 
 ---
 
@@ -208,6 +356,7 @@ For quick reference, here is the full catalog of structural rot, monoliths, mega
 | `HACK` / `kludge` / `kluge` | **74** *(+ 99 in `lisp/`)* | `w32.c` (9), `msdos.c` (7), `keymap.c` (7), `xdisp.c` (4), `xterm.c` (3) |
 | `XXX` | **44** | `keyboard.c` (7), `xterm.c` (4), `fringe.c` (4), `dispnew.c` (3), `nsterm.m` (3) |
 
+
 ### Largest Monolith Files
 
 {{< chart name="big-files" title="Ten largest C/ObjC files in GNU Emacs src/ (lines), with Romacs's largest for scale" >}}
@@ -224,6 +373,7 @@ For quick reference, here is the full catalog of structural rot, monoliths, mega
 | `src/nsterm.m` | **11,831** | `lisp/org/org-agenda.el` | **11,238** |
 | `src/w32.c` | **11,365** | `lisp/erc/erc.el` | **10,098** |
 | `src/xfns.c` | **10,706** | `lisp/files.el` | **9,466** |
+
 
 ### Worst Single Functions (Size & `goto` Density)
 
@@ -255,6 +405,7 @@ For quick reference, here is the full catalog of structural rot, monoliths, mega
 | `Info-fontify-node` *(Elisp)* | `lisp/info.el:5091-5637` | **547** | — |
 | `command-line` *(Elisp)* | `lisp/startup.el:1296-1810` | **515** | — |
 
+
 ### Mega-Structs & Global Mutable State Soup
 
 | Struct | Location | Lines | Top-Level Fields |
@@ -266,6 +417,7 @@ For quick reference, here is the full catalog of structural rot, monoliths, mega
 | `struct window` | `src/window.h:100-475` | 376 | **~101** |
 | `struct Lisp_Process` | `src/process.h:42-214` | 173 | **~61** |
 | `struct glyph_row` | `src/dispextern.h:918-1154` | 237 | **~56** |
+
 
 File-scope mutable global variables in core files: `src/keyboard.c` (**~74**), `src/xdisp.c` (**~69**), `src/xterm.c` (**~69**), `src/alloc.c` (**~41**), `src/process.c` (**~20**).
 
@@ -279,27 +431,68 @@ File-scope mutable global variables in core files: `src/keyboard.c` (**~74**), `
 
 ### Hall of Shame: Candid Maintainer Admissions in `src/`
 
-| Location | Verbatim Comment / Issue |
-| --- | --- |
-| `src/xdisp.c:31930` | *"This is an ugly monster macro construct because we must use alloca"* (splits one `switch` across 3 unbalanced-brace `#define`s) |
-| `src/keyboard.c:11580-11590` | *"FIXME: This use of echo_now doesn't look quite right and is ugly"* immediately followed by *"FIXME: Not sure why we test this here, maybe we should just drop this test."* |
-| `src/eval.c:4305-4308` | *"`backtrace_eval_unrewind` happens to swap the role of `old_value` and 'new value', so we abuse it here... It's ugly (we'd rather not modify global data) and a bit inefficient, but it does the job for now."* |
-| `src/dispnew.c:2131-2135` | *"For some reason, the frame glyph matrix gets corrupted if any of the windows contain margins. I haven't been able to hunt down the reason..."* |
-| `src/dispextern.h:924-933` | *"Kludge alert: Even if used[TEXT_AREA] == 0, glyphs[TEXT_AREA][0]'s position field is used... (Except in code for terminal frames, this kludge is no longer used, I believe. --gerd). ... will be removed some day"* |
-| `src/xdisp.c:17389-17401` | Hardcoded `MAX_HSCROLL_RETRIES = 16` and `MAX_GARBAGED_FRAME_RETRIES = 2` specifically to escape uninterruptible infinite loops during redisplay |
-| `src/emacs.c:2071` | *"Stupid kludge to catch command-line display spec."* |
-| `src/w32term.c:7789` | *"FIXME: old code did that, but I don't know why."* |
-| `src/syntax.c:1232` | *"I really don't know why this is interactive"* |
-| `src/process.c:8036` | `{ /* FIXME: temporary kludge. */ Lisp_Object tem2 = p->name; Finsert (1, &tem2); }` |
-| `src/menu.c:857` | *"This is a kludge, but this isn't worth more time."* |
-| `src/xmenu.c:869` | *"Do the voodoo which means 'I'm changing lots of things, don't try...'"* |
-| `src/nsxwidget.m:177` | *"TODO: Sloppy parsing of 'Content-Security-Policy' value."* |
-| `src/haiku.c:72,84` | *"FIXME: Calculating this makes Emacs show up as using 100% CPU!"* right above `sleep (0.05);` |
-| `src/w32fns.c:5757-5761` | *"FIXME: 1000 seconds is too long to sleep if the shutdown attempt fails ... so let's leave 1000 for now."* followed by `sleep (1000);` |
-| `src/alloc.c:4973-5000` | Built-in conservative GC warning advising users to *"get the help of a local wizard"* to inspect `mark_c_stack` |
+These are the maintainers' own words, in the source, with locations.
 
----
+> *"This is an ugly monster macro construct because we must use alloca"* (splits one `switch` across 3 unbalanced-brace `#define`s)
+>
+> — `src/xdisp.c:31930`
 
-## Context Note (Outside Pure Code Quality)
+> *"FIXME: This use of echo_now doesn't look quite right and is ugly"* immediately followed by *"FIXME: Not sure why we test this here, maybe we should just drop this test."*
+>
+> — `src/keyboard.c:11580-11590`
 
-For fairness, GNU Emacs still dominates outside pure code quality: it runs everywhere (Linux, macOS, Windows, BSD, Android, and every SSH terminal — whereas Romacs is Linux + Vulkan GUI-only with no TTY), supports 100% of 40 years of Elisp packages (Romacs has 457 missing primitives and 479 documented divergences), includes battle-tested `libgccjit` native compilation, and builds with far fewer external dependencies. Those are legitimate reasons to stay on GNU Emacs — claiming *"human code is clean craftsmanship and LLM code is inherently sloppy"* is not.
+> *"`backtrace_eval_unrewind` happens to swap the role of `old_value` and 'new value', so we abuse it here... It's ugly (we'd rather not modify global data) and a bit inefficient, but it does the job for now."*
+>
+> — `src/eval.c:4305-4308`
+
+> *"For some reason, the frame glyph matrix gets corrupted if any of the windows contain margins. I haven't been able to hunt down the reason..."*
+>
+> — `src/dispnew.c:2131-2135`
+
+> *"Kludge alert: Even if used[TEXT_AREA] == 0, glyphs[TEXT_AREA][0]'s position field is used... (Except in code for terminal frames, this kludge is no longer used, I believe. --gerd). ... will be removed some day"*
+>
+> — `src/dispextern.h:924-933`
+
+> Hardcoded `MAX_HSCROLL_RETRIES = 16` and `MAX_GARBAGED_FRAME_RETRIES = 2` specifically to escape uninterruptible infinite loops during redisplay
+>
+> — `src/xdisp.c:17389-17401`
+
+> *"Stupid kludge to catch command-line display spec."*
+>
+> — `src/emacs.c:2071`
+
+> *"FIXME: old code did that, but I don't know why."*
+>
+> — `src/w32term.c:7789`
+
+> *"I really don't know why this is interactive"*
+>
+> — `src/syntax.c:1232`
+
+> `{ /* FIXME: temporary kludge. */ Lisp_Object tem2 = p->name; Finsert (1, &tem2); }`
+>
+> — `src/process.c:8036`
+
+> *"This is a kludge, but this isn't worth more time."*
+>
+> — `src/menu.c:857`
+
+> *"Do the voodoo which means 'I'm changing lots of things, don't try...'"*
+>
+> — `src/xmenu.c:869`
+
+> *"TODO: Sloppy parsing of 'Content-Security-Policy' value."*
+>
+> — `src/nsxwidget.m:177`
+
+> *"FIXME: Calculating this makes Emacs show up as using 100% CPU!"* right above `sleep (0.05);`
+>
+> — `src/haiku.c:72,84`
+
+> *"FIXME: 1000 seconds is too long to sleep if the shutdown attempt fails ... so let's leave 1000 for now."* followed by `sleep (1000);`
+>
+> — `src/w32fns.c:5757-5761`
+
+> Built-in conservative GC warning advising users to *"get the help of a local wizard"* to inspect `mark_c_stack`
+>
+> — `src/alloc.c:4973-5000`

@@ -4,10 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }} · {{ .Site.Title }}{{ end }}</title>
-<link rel="stylesheet" href="{{ "style.css" | relURL }}">
+<meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ .Site.Params.description }}{{ end }}">
+<link rel="canonical" href="{{ .Permalink }}">
+<link rel="preload" href="{{ "fonts/merriweather-latin-300-normal.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+{{ range slice "css/site.css" "css/charts.css" }}{{ with resources.Get . | fingerprint }}<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">{{ end }}{{ end }}
+{{ range .AlternativeOutputFormats }}<link rel="{{ .Rel }}" type="{{ .MediaType.Type }}" href="{{ .Permalink }}">{{ end }}
+{{ if .Params.charts }}<script src="{{ "js/chart.umd.min.js" | relURL }}" defer></script>
+<script src="{{ "js/charts.js" | relURL }}" defer></script>{{ end }}
 </head>
 <body>
-<header><a href="{{ "/" | relURL }}">{{ .Site.Title }}</a></header>
-<main>{{ block "main" . }}{{ end }}</main>
+<header class="site-header">
+  <div class="inner">
+    <a class="site-title" href="{{ "/" | relURL }}">{{ .Site.Title }}</a>
+    <nav>{{ range .Site.Menus.main }}<a href="{{ .URL }}">{{ .Name }}</a>{{ end }}</nav>
+  </div>
+</header>
+<main class="inner">{{ block "main" . }}{{ end }}</main>
+<footer class="site-footer inner">© {{ now.Year }} {{ .Site.Title }}</footer>
 </body>
 </html>

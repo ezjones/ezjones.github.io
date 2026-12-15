@@ -1,5 +1,9 @@
+{{- $name := .Get "name" -}}
+{{- $c := index hugo.Data.charts $name -}}
+{{- if not $c }}{{ errorf "missing chart %q" $name }}{{ end -}}
+{{- $h := add 48 (mul (len $c.labels) (default 40 $c.rowh)) -}}
 <figure class="chart">
-{{ with .Get "title" }}<figcaption class="chart-title">{{ . }}</figcaption>{{ end }}
-{{ with resources.Get (printf "charts/%s.svg" (.Get "name")) }}{{ .Content | safeHTML }}{{ else }}{{ errorf "missing chart %q" ($.Get "name") }}{{ end }}
-{{ with .Get "note" }}<p class="chart-note">{{ . }}</p>{{ end }}
+  <figcaption class="chart-title">{{ $c.title }}</figcaption>
+  <div class="chart-box" style="height:{{ $h }}px"><canvas role="img" aria-label="{{ $c.title }}" data-chart="{{ $c | jsonify }}"></canvas></div>
+  {{ with $c.note }}<p class="chart-note">{{ . }}</p>{{ end }}
 </figure>

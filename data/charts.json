@@ -1,0 +1,329 @@
+{
+ "scorecard": {
+  "title": "Score per category (out of 10)",
+  "note": "Higher is better. Totals: GNU Emacs 29 / 70, Romacs 59 / 70.",
+  "unit": "",
+  "decimals": 1,
+  "rowh": 64,
+  "stacked": false,
+  "labels": [
+   "Architecture & layering",
+   "Cleanliness & low messiness",
+   "Memory safety & soundness",
+   "Bug discipline & correctness",
+   "Concurrency & systems craft",
+   "Testing & verification rigor",
+   "Readability & auditability"
+  ],
+  "datasets": [
+   {
+    "label": "GNU Emacs",
+    "series": 1,
+    "data": [
+     3.5,
+     3.0,
+     3.5,
+     4.0,
+     4.5,
+     6.0,
+     4.5
+    ]
+   },
+   {
+    "label": "Romacs",
+    "series": 2,
+    "data": [
+     8.5,
+     8.5,
+     8.0,
+     8.5,
+     9.0,
+     9.5,
+     7.0
+    ]
+   }
+  ],
+  "max": 10
+ },
+ "func-length": {
+  "title": "Function length: median, p95, p99 (lines)",
+  "note": "Shorter is better.",
+  "unit": "",
+  "decimals": 0,
+  "rowh": 60,
+  "stacked": false,
+  "labels": [
+   "Median",
+   "95th percentile",
+   "99th percentile"
+  ],
+  "datasets": [
+   {
+    "label": "GNU Emacs",
+    "series": 1,
+    "data": [
+     16,
+     136,
+     350
+    ]
+   },
+   {
+    "label": "Romacs",
+    "series": 2,
+    "data": [
+     7,
+     35,
+     60
+    ]
+   }
+  ]
+ },
+ "long-funcs": {
+  "title": "Functions ≥ 200 and ≥ 500 lines",
+  "note": "Romacs counts are approximate (~15 and ~3).",
+  "unit": "",
+  "decimals": 0,
+  "rowh": 60,
+  "stacked": false,
+  "labels": [
+   "≥ 200 lines",
+   "≥ 500 lines"
+  ],
+  "datasets": [
+   {
+    "label": "GNU Emacs",
+    "series": 1,
+    "data": [
+     291,
+     50
+    ]
+   },
+   {
+    "label": "Romacs",
+    "series": 2,
+    "data": [
+     15,
+     3
+    ]
+   }
+  ]
+ },
+ "worst-funcs": {
+  "title": "Ten longest functions in GNU Emacs src/ (lines), with Romacs's longest for scale",
+  "note": "Romacs's longest is a port of GNU's regex matching loop.",
+  "unit": " lines",
+  "decimals": 0,
+  "rowh": 44,
+  "stacked": true,
+  "labels": [
+   [
+    "handle_one_xevent",
+    "src/xterm.c · 143 goto"
+   ],
+   [
+    "w32_wnd_proc",
+    "src/w32fns.c · 34 goto"
+   ],
+   [
+    "exec_byte_code",
+    "src/bytecode.c · 24 goto"
+   ],
+   [
+    "main",
+    "src/emacs.c · 0 goto"
+   ],
+   [
+    "re_match_2_internal",
+    "src/regex-emacs.c · 42 goto"
+   ],
+   [
+    "Finsert_file_contents",
+    "src/fileio.c · 5 goto"
+   ],
+   [
+    "redisplay_window",
+    "src/xdisp.c · 30 goto"
+   ],
+   [
+    "x_term_init",
+    "src/xterm.c · 5 goto"
+   ],
+   [
+    "make_lispy_event",
+    "src/keyboard.c · 0 goto"
+   ],
+   [
+    "display_line",
+    "src/xdisp.c · 3 goto"
+   ],
+   [
+    "Romacs longest",
+    "exec.rs regex matcher"
+   ]
+  ],
+  "tips": [
+   "143 gotos",
+   "34 gotos",
+   "24 gotos",
+   "0 gotos",
+   "42 gotos",
+   "5 gotos",
+   "30 gotos",
+   "5 gotos",
+   "0 gotos",
+   "3 gotos",
+   "crates/romacs-regex/src/engine/matcher/exec.rs:27-1160"
+  ],
+  "datasets": [
+   {
+    "label": "GNU Emacs",
+    "series": 1,
+    "data": [
+     6746,
+     1458,
+     1319,
+     1308,
+     1288,
+     1239,
+     1188,
+     1174,
+     1077,
+     1070,
+     null
+    ]
+   },
+   {
+    "label": "Romacs",
+    "series": 2,
+    "data": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     1134
+    ]
+   }
+  ]
+ },
+ "big-files": {
+  "title": "Ten largest C/ObjC files in GNU Emacs src/ (lines), with Romacs's largest for scale",
+  "note": "",
+  "unit": " lines",
+  "decimals": 0,
+  "rowh": 34,
+  "stacked": true,
+  "labels": [
+   "src/xdisp.c",
+   "src/xterm.c",
+   "src/sfnt.c",
+   "src/keyboard.c",
+   "src/image.c",
+   "src/w32fns.c",
+   "src/coding.c",
+   "src/nsterm.m",
+   "src/w32.c",
+   "src/xfns.c",
+   "Romacs threaded.rs"
+  ],
+  "datasets": [
+   {
+    "label": "GNU Emacs",
+    "series": 1,
+    "data": [
+     39867,
+     33229,
+     21215,
+     15268,
+     13844,
+     12501,
+     12349,
+     11831,
+     11365,
+     10706,
+     null
+    ]
+   },
+   {
+    "label": "Romacs",
+    "series": 2,
+    "data": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     6397
+    ]
+   }
+  ]
+ },
+ "smells": {
+  "title": "Smell markers in GNU Emacs src/",
+  "note": "",
+  "unit": "",
+  "decimals": 0,
+  "rowh": 34,
+  "stacked": true,
+  "labels": [
+   "goto statements",
+   "FIXME comments",
+   "sprintf / vsprintf",
+   "strcpy / strcat",
+   "#if 0 blocks",
+   "HACK / kludge / kluge",
+   "XXX markers"
+  ],
+  "datasets": [
+   {
+    "label": "GNU Emacs",
+    "series": 1,
+    "data": [
+     1574,
+     368,
+     208,
+     161,
+     129,
+     74,
+     44
+    ]
+   }
+  ]
+ },
+ "panics": {
+  "title": "Safety surface: unsafe and panic sites",
+  "note": "Different failure modes, not directly comparable: Emacs is raw C throughout; Romacs's sites are explicit and audited.",
+  "unit": "",
+  "decimals": 0,
+  "rowh": 34,
+  "stacked": true,
+  "labels": [
+   "Romacs .unwrap()",
+   "Romacs .expect()",
+   "Romacs unreachable!()",
+   "Romacs unsafe sites"
+  ],
+  "datasets": [
+   {
+    "label": "Romacs",
+    "series": 2,
+    "data": [
+     553,
+     540,
+     196,
+     339
+    ]
+   }
+  ]
+ }
+}
