@@ -1,7 +1,7 @@
 +++
 title = "The Pepsi Challenge for Coding Agents"
 date = 2026-12-15
-draft = true
+draft = false
 charts = true
 minutes = 6
 description = "I gave DeepSeek 1214, Gemini Hydrogen and Claude Sonnet the same four real bugs, hid the labels, and let Opus and Neon pick the winner."
