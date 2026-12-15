@@ -79,15 +79,15 @@
   ]
  },
  "long-funcs": {
-  "title": "Functions ≥ 200 and ≥ 500 lines",
+  "title": "Functions \u2265 200 and \u2265 500 lines",
   "note": "Raw lines, tests excluded.",
   "unit": "",
   "decimals": 0,
   "rowh": 60,
   "stacked": false,
   "labels": [
-   "≥ 200 lines",
-   "≥ 500 lines"
+   "\u2265 200 lines",
+   "\u2265 500 lines"
   ],
   "datasets": [
    {
@@ -118,43 +118,43 @@
   "labels": [
    [
     "handle_one_xevent",
-    "src/xterm.c · 143 goto"
+    "src/xterm.c \u00b7 143 goto"
    ],
    [
     "w32_wnd_proc",
-    "src/w32fns.c · 34 goto"
+    "src/w32fns.c \u00b7 34 goto"
    ],
    [
     "exec_byte_code",
-    "src/bytecode.c · 24 goto"
+    "src/bytecode.c \u00b7 24 goto"
    ],
    [
     "main",
-    "src/emacs.c · 0 goto"
+    "src/emacs.c \u00b7 0 goto"
    ],
    [
     "re_match_2_internal",
-    "src/regex-emacs.c · 42 goto"
+    "src/regex-emacs.c \u00b7 42 goto"
    ],
    [
     "Finsert_file_contents",
-    "src/fileio.c · 5 goto"
+    "src/fileio.c \u00b7 5 goto"
    ],
    [
     "redisplay_window",
-    "src/xdisp.c · 30 goto"
+    "src/xdisp.c \u00b7 30 goto"
    ],
    [
     "x_term_init",
-    "src/xterm.c · 5 goto"
+    "src/xterm.c \u00b7 5 goto"
    ],
    [
     "make_lispy_event",
-    "src/keyboard.c · 0 goto"
+    "src/keyboard.c \u00b7 0 goto"
    ],
    [
     "display_line",
-    "src/xdisp.c · 3 goto"
+    "src/xdisp.c \u00b7 3 goto"
    ],
    [
     "Romacs longest",
@@ -322,6 +322,260 @@
      669,
      311,
      390
+    ]
+   }
+  ]
+ },
+ "bench-tasks": {
+  "title": "Combined blind score by task (out of 80)",
+  "note": "Opus High (40) + Neon High (40). Higher is better. Both judges agreed on the 1st-place winner on all four tasks.",
+  "unit": " / 80",
+  "decimals": 0,
+  "rowh": 84,
+  "stacked": false,
+  "max": 80,
+  "labels": [
+   [
+    "Task 1: Rust UI",
+    "State & focus bug"
+   ],
+   [
+    "Task 2: Rust Core",
+    "RPC & concurrency"
+   ],
+   [
+    "Task 3: TypeScript",
+    "Privacy & SQLite JSON"
+   ],
+   [
+    "Task 4: C++20",
+    "DB trigger & cache"
+   ]
+  ],
+  "datasets": [
+   {
+    "label": "DeepSeek 1214",
+    "series": 1,
+    "data": [
+     66,
+     65,
+     73,
+     72
+    ]
+   },
+   {
+    "label": "Gemini 4 Hydrogen",
+    "series": 3,
+    "data": [
+     55,
+     73,
+     65,
+     75
+    ]
+   },
+   {
+    "label": "Claude Sonnet 5.5",
+    "series": 2,
+    "data": [
+     71,
+     62,
+     63,
+     68
+    ]
+   }
+  ]
+ },
+ "bench-judges": {
+  "title": "Blind totals by judge (out of 160)",
+  "note": "Both judges put DeepSeek first, but each scored its own side a little higher than the other judge did.",
+  "unit": " / 160",
+  "decimals": 0,
+  "rowh": 84,
+  "stacked": false,
+  "max": 160,
+  "labels": [
+   "Claude Opus High",
+   "Gemini 4 Neon High"
+  ],
+  "datasets": [
+   {
+    "label": "DeepSeek 1214",
+    "series": 1,
+    "data": [
+     138,
+     138
+    ]
+   },
+   {
+    "label": "Gemini 4 Hydrogen",
+    "series": 3,
+    "data": [
+     133,
+     135
+    ]
+   },
+   {
+    "label": "Claude Sonnet 5.5",
+    "series": 2,
+    "data": [
+     135,
+     129
+    ]
+   }
+  ]
+ },
+ "bench-dimensions": {
+  "title": "Average blind score by rubric dimension (out of 10)",
+  "note": "Averaged across 8 blind reviews (4 tasks \u00d7 2 judges). Sonnet had the best correctness score and the lowest for tests.",
+  "unit": " / 10",
+  "decimals": 2,
+  "rowh": 84,
+  "stacked": false,
+  "max": 10,
+  "labels": [
+   "Correctness",
+   "Safety & invariants",
+   "Tests & TDD",
+   "Code clarity"
+  ],
+  "datasets": [
+   {
+    "label": "DeepSeek 1214",
+    "series": 1,
+    "data": [
+     8.5,
+     9.25,
+     8.5,
+     8.25
+    ]
+   },
+   {
+    "label": "Gemini 4 Hydrogen",
+    "series": 3,
+    "data": [
+     8.13,
+     9.13,
+     8.38,
+     7.88
+    ]
+   },
+   {
+    "label": "Claude Sonnet 5.5",
+    "series": 2,
+    "data": [
+     8.75,
+     9.25,
+     7.0,
+     8.0
+    ]
+   }
+  ]
+ },
+ "bench-speed": {
+  "title": "Agent wall-clock coding time by task (minutes)",
+  "note": "Shorter is faster (excludes independent harness gate). Average: Hydrogen 14.2m, Sonnet 15.8m, DeepSeek 22.3m.",
+  "unit": " min",
+  "decimals": 1,
+  "rowh": 84,
+  "stacked": false,
+  "labels": [
+   [
+    "Task 1: Rust UI",
+    "Solo coder"
+   ],
+   [
+    "Task 2: Rust Core",
+    "+ heavy reviewer"
+   ],
+   [
+    "Task 3: TypeScript",
+    "+ heavy reviewer"
+   ],
+   [
+    "Task 4: C++20",
+    "+ heavy reviewer"
+   ]
+  ],
+  "datasets": [
+   {
+    "label": "DeepSeek 1214",
+    "series": 1,
+    "data": [
+     19.6,
+     24.4,
+     33.4,
+     12.0
+    ]
+   },
+   {
+    "label": "Gemini 4 Hydrogen",
+    "series": 3,
+    "data": [
+     5.2,
+     27.0,
+     9.5,
+     15.2
+    ]
+   },
+   {
+    "label": "Claude Sonnet 5.5",
+    "series": 2,
+    "data": [
+     17.4,
+     17.7,
+     15.1,
+     13.2
+    ]
+   }
+  ]
+ },
+ "bench-probe": {
+  "title": "Single-turn Rust coding probe: raw streaming speed (tokens / sec)",
+  "note": "80-line LRU cache + tests, no tools. Hydrogen-High & DeepSeek 1214 both spent ~94% of tokens thinking (~66s total); Sonnet spent 33% thinking (18.8s total).",
+  "unit": " tok/s",
+  "decimals": 0,
+  "rowh": 48,
+  "stacked": true,
+  "labels": [
+   [
+    "Gemini 4 Hydrogen-High",
+    "65.3s \u00b7 94% thinking"
+   ],
+   [
+    "DeepSeek 1214 (Ollama Cloud)",
+    "67.4s \u00b7 94% thinking"
+   ],
+   [
+    "Claude Sonnet 5.5",
+    "18.8s \u00b7 33% thinking"
+   ]
+  ],
+  "datasets": [
+   {
+    "label": "DeepSeek 1214",
+    "series": 1,
+    "data": [
+     null,
+     268,
+     null
+    ]
+   },
+   {
+    "label": "Gemini 4 Hydrogen",
+    "series": 3,
+    "data": [
+     284,
+     null,
+     null
+    ]
+   },
+   {
+    "label": "Claude Sonnet 5.5",
+    "series": 2,
+    "data": [
+     null,
+     null,
+     178
     ]
    }
   ]

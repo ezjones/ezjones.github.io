@@ -8,7 +8,7 @@
 
 :root{--fg:#3A4145;--head:#2E2E2E;--mute:#6f787d;--line:#E3EDF3;--code-bg:#F7FAFB;--sel:#D6EDFF;
   --sans:"Open Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--serif:Merriweather,Georgia,serif;--mono:Inconsolata,ui-monospace,monospace;
-  --s1:#257de0;--s2:#f47230}
+  --s1:#257de0;--s2:#f47230;--s3:#17997a}
 *{box-sizing:border-box}
 html{font-size:100%}
 body{margin:0;background:#fff;color:var(--fg);font:300 18px/1.75 var(--serif);letter-spacing:.01rem;text-rendering:geometricPrecision;border-top:2px solid #EFEFEF}
@@ -63,4 +63,5 @@ td code,th code{font-size:.9em}
 .callout.warning{border-left-color:var(--s2)}
 .callout-label{display:block;font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:.72rem;color:var(--mute);margin-bottom:.3rem}
 .callout p{margin:0}
+p>img{display:block;max-width:100%;height:auto;margin:1.8em auto;border-radius:6px}
 @media(max-width:600px){body{font-size:16.5px}h1{font-size:2rem}h2{font-size:1.55rem}}
