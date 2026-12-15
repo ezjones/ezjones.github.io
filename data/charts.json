@@ -1,19 +1,19 @@
 {
  "scorecard": {
-  "title": "Score per category (out of 10)",
+  "title": "All seven categories, side by side (out of 10)",
   "note": "Higher is better. Totals: GNU Emacs 29 / 70, Romacs 59 / 70.",
   "unit": "",
   "decimals": 1,
   "rowh": 64,
   "stacked": false,
   "labels": [
-   "Architecture & layering",
-   "Cleanliness & low messiness",
-   "Memory safety & soundness",
-   "Bug discipline & correctness",
-   "Concurrency & systems craft",
-   "Testing & verification rigor",
-   "Readability & auditability"
+   "Architecture",
+   "Cleanliness",
+   "Memory safety",
+   "Bug discipline",
+   "Concurrency",
+   "Testing",
+   "Readability"
   ],
   "datasets": [
    {
@@ -73,14 +73,14 @@
     "data": [
      7,
      35,
-     60
+     62
     ]
    }
   ]
  },
  "long-funcs": {
   "title": "Functions ≥ 200 and ≥ 500 lines",
-  "note": "Romacs counts are approximate (~15 and ~3).",
+  "note": "Raw lines, tests excluded.",
   "unit": "",
   "decimals": 0,
   "rowh": 60,
@@ -102,8 +102,8 @@
     "label": "Romacs",
     "series": 2,
     "data": [
-     15,
-     3
+     22,
+     4
     ]
    }
   ]
@@ -290,38 +290,38 @@
     "series": 1,
     "data": [
      1574,
-     368,
+     365,
      208,
      161,
      129,
      74,
-     44
+     36
     ]
    }
   ]
  },
  "panics": {
-  "title": "Safety surface: unsafe and panic sites",
-  "note": "Different failure modes, not directly comparable: Emacs is raw C throughout; Romacs's sites are explicit and audited.",
+  "title": "Romacs: unsafe and panic sites",
+  "note": "Counted with the project's own tools, tests excluded for the first three.",
   "unit": "",
   "decimals": 0,
   "rowh": 34,
   "stacked": true,
   "labels": [
-   "Romacs .unwrap()",
-   "Romacs .expect()",
-   "Romacs unreachable!()",
-   "Romacs unsafe sites"
+   ".unwrap()",
+   ".expect()",
+   "unreachable!()",
+   "unsafe sites"
   ],
   "datasets": [
    {
     "label": "Romacs",
     "series": 2,
     "data": [
-     553,
-     540,
-     196,
-     339
+     634,
+     669,
+     311,
+     390
     ]
    }
   ]

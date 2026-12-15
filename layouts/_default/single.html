@@ -2,7 +2,7 @@
 <article class="post">
   <h1 class="post-title">{{ .Title }}</h1>
   {{ with .Description }}<p class="post-dek">{{ . }}</p>{{ end }}
-  <p class="post-meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 2, 2006" }}</time> · {{ .ReadingTime }} min read</p>
+  <p class="post-meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 2, 2006" }}</time> · {{ .Params.minutes | default .ReadingTime }} min read</p>
   <div class="post-content">{{ .Content }}</div>
   {{ with .Params.tags }}<p class="post-tags">{{ range . }}<a href="{{ printf "tags/%s/" (. | urlize) | relURL }}">{{ . }}</a>{{ end }}</p>{{ end }}
 </article>
