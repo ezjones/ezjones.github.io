@@ -3,9 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }} · {{ .Site.Title }}{{ end }}</title>
-<meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ .Site.Params.description }}{{ end }}">
-<link rel="canonical" href="{{ .Permalink }}">
+{{ partial "head-meta.html" . }}<link rel="canonical" href="{{ .Permalink }}">
 <link rel="preload" href="{{ "fonts/merriweather-latin-300-normal.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
 {{ range slice "css/site.css" "css/charts.css" }}{{ with resources.Get . | fingerprint }}<link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">{{ end }}{{ end }}
 {{ range .AlternativeOutputFormats }}<link rel="{{ .Rel }}" type="{{ .MediaType.Type }}" href="{{ .Permalink }}">{{ end }}

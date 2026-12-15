@@ -1,2 +1,5 @@
 description = "My ramblings about tech."
 
+# Share image for pages that have none of their own (1200x630)
+ogImage = "/img/og-default.png"
+ogImageAlt = "Ez Jones: AI coding agents, benchmarks and code audits"

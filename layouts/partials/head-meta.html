@@ -1,0 +1,49 @@
+{{- /* Title, description, Open Graph, Twitter card and JSON-LD.
+  Front matter: seoTitle overrides <title>; description; images = ["/img/x.jpg"].
+  Share image: front matter images, else the first /img/ jpg or png in the post, else params.ogImage. */ -}}
+{{- $site := .Site.Title -}}
+{{- $isPost := and .IsPage (eq .Section "posts") -}}
+{{- $title := .Params.seoTitle | default (cond .IsHome $site (printf "%s · %s" .Title $site)) -}}
+{{- $shareTitle := cond .IsHome $title .Title -}}
+{{- $desc := .Description | default .Site.Params.description -}}
+{{- $img := .Site.Params.ogImage -}}
+{{- $alt := .Site.Params.ogImageAlt -}}
+{{- with .Params.images -}}
+  {{- $img = index . 0 -}}{{- $alt = $shareTitle -}}
+{{- else -}}
+  {{- if $isPost -}}{{- with findRESubmatch `!\[([^\]]*)\]\((/img/[^)\s]+\.(?:jpe?g|png))` .RawContent 1 -}}
+    {{- $alt = index . 0 1 -}}{{- $img = index . 0 2 -}}
+  {{- end -}}{{- end -}}
+{{- end -}}
+{{- $size := imageConfig (printf "static%s" $img) -}}
+{{- $imgURL := strings.TrimPrefix "/" $img | absURL -}}
+<title>{{ $title }}</title>
+<meta name="description" content="{{ $desc }}">
+<meta name="author" content="{{ $site }}">
+<meta property="og:site_name" content="{{ $site }}">
+<meta property="og:locale" content="en_US">
+<meta property="og:type" content="{{ cond $isPost "article" "website" }}">
+<meta property="og:title" content="{{ $shareTitle }}">
+<meta property="og:description" content="{{ $desc }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:image" content="{{ $imgURL }}">
+<meta property="og:image:width" content="{{ $size.Width }}">
+<meta property="og:image:height" content="{{ $size.Height }}">
+<meta property="og:image:alt" content="{{ $alt }}">
+{{ if $isPost -}}
+<meta property="article:published_time" content="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
+<meta property="article:modified_time" content="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}">
+{{ range .Params.tags }}<meta property="article:tag" content="{{ . }}">
+{{ end }}{{ end -}}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ $shareTitle }}">
+<meta name="twitter:description" content="{{ $desc }}">
+<meta name="twitter:image" content="{{ $imgURL }}">
+<meta name="twitter:image:alt" content="{{ $alt }}">
+{{ $profiles := slice }}{{ range .Site.Menus.social }}{{ $profiles = $profiles | append .URL }}{{ end -}}
+{{ $person := dict "@type" "Person" "name" $site "url" .Site.Home.Permalink "sameAs" $profiles -}}
+{{ if .IsHome -}}
+<script type="application/ld+json">{{ dict "@context" "https://schema.org" "@type" "WebSite" "name" $site "url" .Permalink "description" $desc "author" $person | jsonify | safeJS }}</script>
+{{ else if $isPost -}}
+<script type="application/ld+json">{{ dict "@context" "https://schema.org" "@type" "BlogPosting" "headline" .Title "description" $desc "image" $imgURL "datePublished" (.Date.Format "2006-01-02") "dateModified" (.Lastmod.Format "2006-01-02") "author" $person "mainEntityOfPage" .Permalink | jsonify | safeJS }}</script>
+{{ end -}}
