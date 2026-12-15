@@ -150,6 +150,8 @@ The best description I've seen of what that job looks like comes from [the autho
 
 [3] In fairness to Romacs, Emacs includes a psychotherapist.
 
+**The analysis was done by AI, of course.** Claude went through both codebases, did the counting and suggested the scores, and it helped write this post too. If you think that makes it slop, the files and line numbers are all below, so you can do what the people on Hacker News didn't and look at the code.
+
 ---
 
 ## Evidence
