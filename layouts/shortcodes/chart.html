@@ -1,0 +1,5 @@
+<figure class="chart">
+{{ with .Get "title" }}<figcaption class="chart-title">{{ . }}</figcaption>{{ end }}
+{{ with resources.Get (printf "charts/%s.svg" (.Get "name")) }}{{ .Content | safeHTML }}{{ else }}{{ errorf "missing chart %q" ($.Get "name") }}{{ end }}
+{{ with .Get "note" }}<p class="chart-note">{{ . }}</p>{{ end }}
+</figure>

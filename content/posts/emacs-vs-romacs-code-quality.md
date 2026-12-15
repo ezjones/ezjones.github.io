@@ -4,6 +4,14 @@ date = 2026-12-15
 draft = false
 +++
 
+{{< tldr >}}
+- **Romacs wins all 7 categories** (59 / 70 vs. 29 / 70). The widest gaps are cleanliness (+5.5) and architecture (+5.0); the narrowest is readability (+2.5), where Romacs's expert-level Rust volume costs it points.
+- **Function size:** median function is 16 lines in Emacs vs. 7 in Romacs; 291 Emacs functions run 200+ lines vs. about 15; the longest is 6,746 lines vs. 1,134.
+- **Where Romacs loses points:** a fixed-address memory dumper, raw memory and `libffi` exposed to Elisp, about 1,289 potential panic sites, and a kitchen-sink workspace.
+- **Scope:** pure code quality only. Platform reach, TTY support and 40 years of Elisp compatibility are excluded, and Emacs still wins on those.
+- **Takeaway:** quality tracks architectural discipline and mechanical enforcement, not whether a human or an LLM typed the tokens.
+{{< /tldr >}}
+
 > **Scope:** This comparison grades **pure code quality** — architecture, cleanliness, memory safety, bug discipline, concurrency design, verification, and readability — strictly on the code present in both repositories today. Platform reach, TTY support, and 40 years of ecosystem compatibility are intentionally excluded from the score (and briefly noted at the end for context).
 
 ## Repositories Audited
@@ -24,7 +32,13 @@ draft = false
 
 ---
 
+
+
 ## Side-by-Side Hard Metrics
+
+{{< chart name="func-length" title="Function length: median, p95, p99 (lines)" note="Shorter is better. Source: audit figures in the table below." >}}
+
+{{< chart name="long-funcs" title="Functions ≥ 200 and ≥ 500 lines" note="Romacs counts are approximate (~15 and ~3)." >}}
 
 | Metric | GNU Emacs (`src/`, C/ObjC) | Romacs (first-party prod Rust, excl. `vendor/` & tests) |
 | --- | ---: | ---: |
@@ -143,6 +157,8 @@ In `src/dispnew.c:2131-2135`:
 
 ## Pure Code-Quality Scorecard
 
+{{< chart name="scorecard" title="Score per category (out of 10)" note="Higher is better. Totals: GNU Emacs 29 / 70, Romacs 59 / 70." >}}
+
 | Category | GNU Emacs | Romacs | Key Differentiator |
 | --- | :---: | :---: | --- |
 | **1. Architecture & Layering** | **3.5 / 10** | **8.5 / 10** | 40k-line tangled C monoliths vs. 43 cleanly separated crates (docked for kitchen-sink scope). |
@@ -180,6 +196,8 @@ For quick reference, here is the full catalog of structural rot, monoliths, mega
 
 ### Code-Smell Totals
 
+{{< chart name="smells" title="Smell markers in GNU Emacs src/" >}}
+
 | Marker | Count in `src/` | Top Offending Files |
 | --- | ---: | --- |
 | `goto` | **1,574** | `xterm.c` (161), `xdisp.c` (136), `sfnt.c` (132), `coding.c` (105), `image.c` (69) |
@@ -191,6 +209,8 @@ For quick reference, here is the full catalog of structural rot, monoliths, mega
 | `XXX` | **44** | `keyboard.c` (7), `xterm.c` (4), `fringe.c` (4), `dispnew.c` (3), `nsterm.m` (3) |
 
 ### Largest Monolith Files
+
+{{< chart name="big-files" title="Ten largest C/ObjC files in GNU Emacs src/ (lines), with Romacs's largest for scale" >}}
 
 | C/ObjC File (`src/`) | Lines | Elisp File (`lisp/`) | Lines |
 | --- | ---: | --- | ---: |
@@ -206,6 +226,8 @@ For quick reference, here is the full catalog of structural rot, monoliths, mega
 | `src/xfns.c` | **10,706** | `lisp/files.el` | **9,466** |
 
 ### Worst Single Functions (Size & `goto` Density)
+
+{{< chart name="worst-funcs" title="Ten longest functions in GNU Emacs src/ (lines), with Romacs's longest for scale" >}}
 
 | Function | Location | Lines | `goto`s |
 | --- | --- | ---: | ---: |
