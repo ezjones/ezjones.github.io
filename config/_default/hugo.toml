@@ -2,7 +2,7 @@ baseURL = 'https://ezjones.github.io/'
 copyright = "{year}"
 locale = 'en-US'
 defaultContentLanguage = 'en'
-title = 'ezjones'
+title = 'Ez Jones'
 enableRobotsTXT = true
 summaryLength = 30
 
